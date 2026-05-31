@@ -29,6 +29,10 @@ class TranscriptionEngine:
     def transcribe(self, audio_path: str) -> tuple[list[Any], Any]:
         """Run faster-whisper inference on the preprocessed audio file.
 
+        Word-level timestamps (D-37) are enabled via word_timestamps=True.
+        The performance overhead is negligible — it reuses already-computed
+        cross-attention weights.
+
         Returns:
             (segments_list, info)
               * segments_list is a fully-materialised list of segment
@@ -39,7 +43,9 @@ class TranscriptionEngine:
             TranscriptionError: if the model inference fails.
         """
         try:
-            segments, info = self.model.transcribe(audio_path, beam_size=5)
+            segments, info = self.model.transcribe(
+                audio_path, beam_size=5, word_timestamps=True
+            )
         except Exception as exc:
             raise TranscriptionError(
                 "Whisper model inference failed",
