@@ -1,0 +1,52 @@
+[project]
+name = "v2t2"
+version = "0.1.0"
+description = "Async transcription server using open-source models"
+requires-python = ">=3.12"
+dependencies = [
+    "aiofiles==25.1.0",
+    "fastapi==0.136.3",
+    "faster-whisper==1.2.1",
+    "pydantic-settings>=2.14",
+    "python-multipart>=0.0.29",
+    "rich==15.0.0",
+    "structlog==25.5.0",
+    "typer==0.26.4",
+    "uvicorn==0.48.0",
+]
+license = { text = "MIT" }
+authors = [
+    { name = "v2t2" }
+]
+
+[project.scripts]
+v2t2 = "v2t2.main:cli"
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.ruff]
+target-version = "py312"
+line-length = 100
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "N", "W", "UP", "B", "SIM"]
+
+[tool.pytest.ini_options]
+asyncio_mode = "auto"
+testpaths = ["tests"]
+
+[tool.mypy]
+python_version = "3.12"
+strict = true
+
+[dependency-groups]
+dev = [
+    "httpx==0.28.1",
+    "mypy>=2",
+    "pytest>=9",
+    "pytest-asyncio==1.4.0",
+    "pytest-cov>=7",
+    "ruff>=0.15",
+]
