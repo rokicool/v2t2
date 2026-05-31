@@ -1,52 +1,179 @@
-"""In-memory job store.
+"""Atomic JSON file job store.
 
 Plan 02: Uses dict[str, Job] for storage — no filesystem persistence.
-Plan 03: Replaces with atomic JSON file store per D-05.
+Plan 03: Replaced with atomic JSON file store per D-05.
 
-All methods match the interface contract defined in Plan 01-02 so Plan 03
-can drop in a file-backed implementation without API changes.
+All methods match the interface contract defined in Plan 01-02 so
+downstream code requires no API changes.
 """
+
+import json
+import os
+import shutil
+import tempfile
+from pathlib import Path
+
+from fastapi import UploadFile
 
 from v2t2.models.job import Job, JobState
 
 
 class JobStore:
-    """In-memory key-value store for Job records and results.
+    """File-backed key-value store for Job records and transcription results.
 
-    Plan 02: Backed by Python dicts (lost on restart).
-    Plan 03: Backed by atomic JSON files under jobs_dir.
+    Each job lives under jobs_dir/{uuid}/ with:
+      - job.json     (atomic write via tempfile → os.fsync → os.replace)
+      - result.txt   (atomic write, same pattern)
+      - input.ext    (uploaded file, atomic write)
+
+    Crash safety: partial writes during a crash leave only .tmp files;
+    os.replace guarantees either the old or new file exists on POSIX.
     """
 
-    def __init__(self) -> None:
-        self._jobs: dict[str, Job] = {}
-        self._results: dict[str, str] = {}
+    def __init__(self, jobs_dir: str | Path) -> None:
+        """Initialise the store, creating the jobs directory if needed."""
+        self.jobs_dir = Path(jobs_dir)
+        self.jobs_dir.mkdir(parents=True, exist_ok=True)
+
+    # ── path helpers ──────────────────────────────────────────────────
+
+    def job_dir(self, job_id: str) -> Path:
+        """Return the per-job subdirectory path."""
+        return self.jobs_dir / job_id
+
+    # ── job persistence ───────────────────────────────────────────────
 
     def save_job(self, job: Job) -> None:
-        """Upsert a job record into the store."""
-        self._jobs[job.job_id] = job
+        """Atomic write of job metadata to job.json.
+
+        Per D-05: write to tempfile → os.fsync → os.replace.
+        Crash during write leaves only a .tmp file — no corruption.
+        """
+        job_dir = self.job_dir(job.job_id)
+        job_dir.mkdir(parents=True, exist_ok=True)
+        job_path = job_dir / "job.json"
+
+        fd, tmp_path = tempfile.mkstemp(dir=job_dir, suffix=".tmp")
+        try:
+            with os.fdopen(fd, "w") as f:
+                json.dump(job.model_dump(), f, indent=2, default=str)
+                f.flush()
+                os.fsync(f.fileno())
+            os.replace(tmp_path, job_path)  # atomic on POSIX
+        except Exception:
+            os.unlink(tmp_path)
+            raise
 
     def load_job(self, job_id: str) -> Job | None:
-        """Retrieve a job record by ID, or None if not found."""
-        return self._jobs.get(job_id)
+        """Load a job record from disk, or return None if not found."""
+        job_path = self.job_dir(job_id) / "job.json"
+        if not job_path.exists():
+            return None
+        with open(job_path) as f:
+            return Job(**json.load(f))
+
+    # ── result persistence ────────────────────────────────────────────
 
     def save_result(self, job_id: str, text: str) -> None:
-        """Store transcription result text for a completed job."""
-        self._results[job_id] = text
+        """Atomic write of transcription result to result.txt (D-26)."""
+        job_dir = self.job_dir(job_id)
+        job_dir.mkdir(parents=True, exist_ok=True)
+        result_path = job_dir / "result.txt"
+
+        fd, tmp_path = tempfile.mkstemp(dir=job_dir, suffix=".tmp")
+        try:
+            with os.fdopen(fd, "w") as f:
+                f.write(text)
+                f.flush()
+                os.fsync(f.fileno())
+            os.replace(tmp_path, result_path)
+        except Exception:
+            os.unlink(tmp_path)
+            raise
 
     def load_result(self, job_id: str) -> str | None:
-        """Retrieve transcription result text, or None if not yet available."""
-        return self._results.get(job_id)
+        """Read the transcription result text, or None if not yet written."""
+        result_path = self.job_dir(job_id) / "result.txt"
+        if not result_path.exists():
+            return None
+        return result_path.read_text()
 
-    def job_dir(self, job_id: str) -> str:
-        """Return the expected directory path for a job (stub — no dirs created)."""
-        return f"./jobs/{job_id}"
+    # ── uploaded file handling ────────────────────────────────────────
+
+    def save_uploaded_file(self, job_id: str, file: UploadFile) -> Path:
+        """Persist the uploaded file inside the job directory (D-25).
+
+        Called from the async JobManager.create_job which has already
+        spooled the file data — we read synchronously from the underlying
+        file handle.
+        """
+        job_dir = self.job_dir(job_id)
+        job_dir.mkdir(parents=True, exist_ok=True)
+
+        suffix = Path(file.filename or "upload").suffix or ".bin"
+        dest_path = job_dir / f"input{suffix}"
+
+        content = file.file.read()
+        file.file.seek(0)  # rewind for any downstream re-read
+
+        fd, tmp_path = tempfile.mkstemp(dir=job_dir, suffix=".tmp")
+        try:
+            with os.fdopen(fd, "wb") as f:
+                f.write(content)
+                f.flush()
+                os.fsync(f.fileno())
+            os.replace(tmp_path, dest_path)
+        except Exception:
+            os.unlink(tmp_path)
+            raise
+
+        return dest_path
+
+    # ── job lifecycle ─────────────────────────────────────────────────
 
     def get_next_pending(self) -> Job | None:
-        """Return the first pending job (FIFO-ish), or None if none pending.
+        """Return the oldest pending job (FIFO), or None.
 
-        Iterates over all jobs to find one in PENDING state.
+        Scans all job directories, loads their metadata, and returns
+        the first PENDING job sorted by created_at ascending.
         """
-        for job in self._jobs.values():
-            if job.status == JobState.PENDING:
-                return job
-        return None
+        pending: list[Job] = []
+        for entry in self.jobs_dir.iterdir():
+            if not entry.is_dir():
+                continue
+            job = self.load_job(entry.name)
+            if job is not None and job.status == JobState.PENDING:
+                pending.append(job)
+
+        if not pending:
+            return None
+
+        pending.sort(key=lambda j: j.created_at)
+        return pending[0]
+
+    def recover_crashed_jobs(self) -> list[str]:
+        """Crash recovery per D-07.
+
+        Scans all jobs; any stuck in PROCESSING are reset to PENDING
+        with an error message indicating they were recovered.
+        Returns the list of recovered job IDs.
+        """
+        recovered: list[str] = []
+        for entry in self.jobs_dir.iterdir():
+            if not entry.is_dir():
+                continue
+            job = self.load_job(entry.name)
+            if job is not None and job.status == JobState.PROCESSING:
+                # Direct assignment bypasses state machine — intentional
+                # for crash recovery (VALID_TRANSITIONS blocks PENDING→PENDING).
+                job.status = JobState.PENDING
+                job.error_message = "Recovered after server restart"
+                self.save_job(job)
+                recovered.append(job.job_id)
+        return recovered
+
+    def delete_job(self, job_id: str) -> None:
+        """Remove the entire job directory including all artifacts."""
+        job_dir = self.job_dir(job_id)
+        if job_dir.exists():
+            shutil.rmtree(job_dir)
