@@ -7,6 +7,7 @@ GET  /jobs/{job_id}/result — retrieve transcription result as text/plain
 Per D-13, D-14, D-15, D-18, D-19.
 """
 
+from pathlib import Path
 from uuid import UUID
 
 from fastapi import APIRouter, File, HTTPException, Request, UploadFile
@@ -15,6 +16,12 @@ from fastapi.responses import PlainTextResponse
 from v2t2.models.job import JobState
 
 router = APIRouter(prefix="/jobs", tags=["jobs"])
+
+# D-24: Supported audio file extensions for format validation
+SUPPORTED_AUDIO_EXTENSIONS: frozenset[str] = frozenset({
+    ".wav", ".mp3", ".flac", ".ogg", ".m4a", ".aac", ".wma",
+    ".opus", ".webm", ".aiff", ".au",
+})
 
 
 @router.post("/", status_code=202)
@@ -25,9 +32,58 @@ async def submit_job(
     """D-13: Submit an audio file for async transcription.
 
     Returns 202 Accepted with the assigned job_id.
+    Returns 413 if the file exceeds the upload size limit.
+    Returns 422 if the file format is unsupported.
     Returns 429 if the server is at capacity.
     """
     manager = request.app.state.job_manager
+    settings = manager.settings
+
+    # ── D-24: File format validation ─────────────────────────────
+    if file.filename:
+        ext = Path(file.filename).suffix.lower()
+        if ext not in SUPPORTED_AUDIO_EXTENSIONS:
+            raise HTTPException(
+                status_code=422,
+                detail=(
+                    f"Unsupported audio format: {ext or 'unknown'}. "
+                    f"Supported: {', '.join(sorted(SUPPORTED_AUDIO_EXTENSIONS))}"
+                ),
+            )
+
+    # ── D-24: File size validation ───────────────────────────────
+    max_size_bytes = settings.max_upload_size_mb * 1024 * 1024
+    content_length = request.headers.get("content-length")
+    if content_length:
+        try:
+            if int(content_length) > max_size_bytes:
+                raise HTTPException(
+                    status_code=413,
+                    detail=(
+                        f"File exceeds maximum upload size of "
+                        f"{settings.max_upload_size_mb}MB"
+                    ),
+                )
+        except ValueError:
+            pass  # malformed header — fall through to spooled check
+
+    # Spooled-file fallback when Content-Length is unavailable
+    try:
+        file.file.seek(0, 2)  # seek to end
+        spooled_size = file.file.tell()
+        file.file.seek(0)  # rewind
+        if spooled_size > max_size_bytes:
+            raise HTTPException(
+                status_code=413,
+                detail=(
+                    f"File exceeds maximum upload size of "
+                    f"{settings.max_upload_size_mb}MB"
+                ),
+            )
+    except HTTPException:
+        raise
+    except Exception:
+        pass  # if we can't determine the size, proceed optimistically
 
     if manager.is_at_capacity:
         raise HTTPException(

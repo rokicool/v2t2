@@ -13,14 +13,17 @@ from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 
 import structlog
-from fastapi import FastAPI
+from fastapi import FastAPI, Request
+from fastapi.responses import JSONResponse
 from faster_whisper import WhisperModel
+from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from v2t2.api.router import api_router
 from v2t2.config import Settings
 from v2t2.core.job_manager import JobManager
 from v2t2.core.job_store import JobStore
 from v2t2.core.worker import TranscriptionWorker
+from v2t2.models.errors import ProblemDetail
 from v2t2.observability.logger import setup_logging
 from v2t2.transcription.engine import TranscriptionEngine
 
@@ -73,6 +76,60 @@ def create_app(settings: Settings) -> FastAPI:
         logger.info("Server shutting down")
         await job_manager.shutdown()
 
+    # RFC 7807: Self-documenting HTTP title map
+    HTTP_TITLE_MAP: dict[int, str] = {
+        400: "Bad Request",
+        404: "Not Found",
+        413: "Payload Too Large",
+        422: "Unprocessable Entity",
+        429: "Too Many Requests",
+        500: "Internal Server Error",
+    }
+
     app = FastAPI(title="v2t2", version="0.1.0", lifespan=lifespan)
     app.include_router(api_router)
+
+    # ── RFC 7807 Exception Handlers (D-18) ──────────────────────────
+
+    @app.exception_handler(StarletteHTTPException)
+    async def problem_detail_handler(
+        request: Request, exc: StarletteHTTPException
+    ) -> JSONResponse:
+        """Return RFC 7807 Problem Details for all HTTP exceptions."""
+        status_code = exc.status_code
+        return JSONResponse(
+            status_code=status_code,
+            content=ProblemDetail(
+                type=f"https://v2t2.example.com/errors/{status_code}",
+                title=HTTP_TITLE_MAP.get(status_code, "Error"),
+                status=status_code,
+                detail=str(exc.detail) if exc.detail else "An error occurred",
+                instance=str(request.url),
+            ).model_dump(),
+        )
+
+    @app.exception_handler(Exception)
+    async def unhandled_exception_handler(
+        request: Request, exc: Exception
+    ) -> JSONResponse:
+        """Catch-all handler for unhandled exceptions.
+
+        Returns generic 500 Problem Detail — no stack traces per ASVS V7.
+        """
+        logger.error(
+            "Unhandled exception",
+            exc_info=True,
+            path=str(request.url),
+        )
+        return JSONResponse(
+            status_code=500,
+            content=ProblemDetail(
+                type="https://v2t2.example.com/errors/500",
+                title="Internal Server Error",
+                status=500,
+                detail="An unexpected error occurred",
+                instance=str(request.url),
+            ).model_dump(),
+        )
+
     return app
