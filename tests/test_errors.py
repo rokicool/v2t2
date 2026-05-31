@@ -221,3 +221,33 @@ def test_upload_oversized_file():
             assert body["title"] == "Payload Too Large"
             assert body["status"] == 413
             assert "exceeds" in body["detail"].lower()
+
+
+def test_bad_format_param(test_app):
+    """GET /result?format=srt on completed job → 400 Problem Detail (D-40)."""
+    wav_bytes = _generate_wav(num_frames=8000)
+    files = {"file": ("test.wav", wav_bytes, "audio/wav")}
+    post_resp = test_app.post("/jobs/", files=files)
+    assert post_resp.status_code == 202
+    job_id = post_resp.json()["job_id"]
+
+    for _ in range(20):
+        status_resp = test_app.get(f"/jobs/{job_id}")
+        if status_resp.status_code == 200:
+            data = status_resp.json()
+            if data.get("status") == "completed":
+                break
+        time.sleep(0.5)
+
+    result_resp = test_app.get(f"/jobs/{job_id}/result",
+                               params={"format": "srt"})
+    assert result_resp.status_code == 400, (
+        f"Expected 400, got {result_resp.status_code}: {result_resp.text}"
+    )
+    body = result_resp.json()
+    assert _problem_detail_keys(result_resp) >= {
+        "type", "title", "status", "detail", "instance"
+    }
+    assert "srt" in body["detail"].lower()
+    assert "text" in body["detail"].lower()
+    assert "json" in body["detail"].lower()

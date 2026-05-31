@@ -1,8 +1,8 @@
 """End-to-end test for the transcription happy path.
 
 Tests the full pipeline: submit audio → poll until complete → retrieve
-text result. Uses real faster-whisper (tiny model) for actual
-transcription verification.
+text result and JSON result. Uses real faster-whisper (tiny model) for
+actual transcription verification.
 """
 
 import io
@@ -49,7 +49,7 @@ def wait_for_job(client, job_id: str, max_polls: int = 15,
 
 
 def test_transcription_happy_path(test_app):
-    """Full happy path: submit audio → poll until complete → retrieve text result.
+    """Full happy path: submit audio → poll until complete → retrieve text + JSON result.
 
     Plan 03: Runs with real faster-whisper (tiny model). Silent audio
     may produce empty or near-empty text — that's expected.
@@ -58,6 +58,8 @@ def test_transcription_happy_path(test_app):
         1. POST /jobs with a small WAV file → expect 202 + job_id
         2. Poll GET /jobs/{job_id} until status == "completed"
         3. GET /jobs/{job_id}/result?format=text → expect 200 + text/plain
+        4. GET /jobs/{job_id}/result?format=json → expect 200 + application/json
+        5. GET /health → expect job_stats present
     """
     # 1. Generate a silent WAV file in memory
     wav_bytes = generate_silent_wav(duration_sec=1.0)
@@ -81,7 +83,7 @@ def test_transcription_happy_path(test_app):
         f"Expected 'completed', got {final_job.get('status')}"
     )
 
-    # 4. Retrieve the result — real Whisper output, may be empty for silence
+    # 4. Retrieve the text result
     result_resp = test_app.get(f"/jobs/{job_id}/result", params={"format": "text"})
     assert result_resp.status_code == 200, (
         f"Expected 200, got {result_resp.status_code}: {result_resp.text}"
@@ -89,7 +91,26 @@ def test_transcription_happy_path(test_app):
     assert result_resp.headers.get("content-type", "").startswith("text/plain"), (
         f"Expected text/plain, got {result_resp.headers.get('content-type')}"
     )
-    # Real whisper may produce empty string for silent audio — that's valid
     assert isinstance(result_resp.text, str), (
         f"Expected string result, got {type(result_resp.text)}"
     )
+
+    # 5. Retrieve JSON result — verify structure
+    json_resp = test_app.get(f"/jobs/{job_id}/result",
+                             params={"format": "json"})
+    assert json_resp.status_code == 200, (
+        f"Expected 200, got {json_resp.status_code}: {json_resp.text}"
+    )
+    json_body = json_resp.json()
+    assert json_body["job_id"] == job_id
+    assert "text" in json_body
+    assert "segments" in json_body
+    assert "language" in json_body
+    assert "language_probability" in json_body
+
+    # 6. Health endpoint includes job_stats
+    health_resp = test_app.get("/health")
+    assert health_resp.status_code == 200
+    health_body = health_resp.json()
+    assert "job_stats" in health_body
+    assert isinstance(health_body["job_stats"], dict)
