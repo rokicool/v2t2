@@ -76,21 +76,21 @@ Which phases cover which requirements. Updated during roadmap creation.
 
 | Requirement | Phase | Status |
 |-------------|-------|--------|
-| JOBS-01 | — | Pending |
-| JOBS-02 | — | Pending |
-| JOBS-03 | — | Pending |
-| JOBS-04 | — | Pending |
-| JOBS-05 | — | Pending |
-| JOBS-06 | — | Pending |
-| JOBS-07 | — | Pending |
-| HLTH-01 | — | Pending |
-| OBSV-01 | — | Pending |
-| CLI-01 | — | Pending |
+| CLI-01 | Phase 1 | Pending |
+| OBSV-01 | Phase 1 | Pending |
+| JOBS-01 | Phase 1 | Pending |
+| JOBS-03 | Phase 1 | Pending |
+| JOBS-05 | Phase 1 | Pending |
+| JOBS-06 | Phase 1 | Pending |
+| JOBS-07 | Phase 1 | Pending |
+| JOBS-02 | Phase 2 | Pending |
+| JOBS-04 | Phase 2 | Pending |
+| HLTH-01 | Phase 2 | Pending |
 
 **Coverage:**
 - v1 requirements: 10 total
-- Mapped to phases: 0
-- Unmapped: 10 ⚠️
+- Mapped to phases: 10
+- Unmapped: 0 ✓
 
 ---
 *Requirements defined: 2026-05-30*
