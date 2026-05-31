@@ -97,6 +97,7 @@ def create_app(settings: Settings) -> FastAPI:
     ) -> JSONResponse:
         """Return RFC 7807 Problem Details for all HTTP exceptions."""
         status_code = exc.status_code
+        headers = getattr(exc, "headers", None)
         return JSONResponse(
             status_code=status_code,
             content=ProblemDetail(
@@ -106,6 +107,7 @@ def create_app(settings: Settings) -> FastAPI:
                 detail=str(exc.detail) if exc.detail else "An error occurred",
                 instance=str(request.url),
             ).model_dump(),
+            headers=headers,
         )
 
     @app.exception_handler(Exception)
