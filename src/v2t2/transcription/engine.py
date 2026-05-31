@@ -1,44 +1,50 @@
-"""Transcription engine interface and stub implementation.
+"""Transcription engine — faster-whisper wrapper.
 
-Plan 02: Stub that returns placeholder segments.
-Plan 03: Real faster-whisper integration replaces this module.
+Plan 02: Stub with no real transcription output.
+Plan 03: Real faster_whisper.WhisperModel integration.
+
+D-11: The transcribe() method always materialises the lazy segment
+generator with list() before returning.
 """
 
-from typing import Any
+from faster_whisper import WhisperModel
 
-
-class SegmentStub:
-    """Stub segment object with .text attribute for format_text()."""
-
-    def __init__(self, text: str) -> None:
-        self.text = text
-
-
-class InfoStub:
-    """Stub info object matching faster-whisper's transcription info shape."""
-
-    language: str = "en"
-    language_probability: float = 1.0
+from v2t2.transcription.errors import TranscriptionError
 
 
 class TranscriptionEngine:
-    """Transcription engine wrapper.
+    """Wraps a faster_whisper.WhisperModel for synchronous transcription.
 
-    Plan 02: Stub with placeholder output.
-    Plan 03: Wraps faster_whisper.WhisperModel for real transcription.
+    The model is a heavy singleton loaded once in the FastAPI lifespan
+    (D-22).  This wrapper keeps the transcribe() call simple so the
+    worker thread can focus on preprocessing and formatting.
     """
 
-    def __init__(self, model: Any) -> None:
-        """Store model reference (unused in stub phase).
-
-        In Plan 03, model will be a faster_whisper.WhisperModel instance.
-        """
+    def __init__(self, model: WhisperModel) -> None:
+        """Store a pre-loaded WhisperModel instance."""
         self.model = model
 
-    def transcribe(self, audio_path: str) -> tuple[list[SegmentStub], InfoStub]:
-        """Transcribe audio at the given path.
+    def transcribe(self, audio_path: str) -> tuple[list, object]:
+        """Run faster-whisper inference on the preprocessed audio file.
 
-        Plan 02: Returns a single placeholder segment.
-        Plan 03: Runs faster-whisper inference and returns real segments.
+        Returns:
+            (segments_list, info)
+              * segments_list is a fully-materialised list of segment
+                objects (each has .text, .start, .end, .words attributes).
+              * info carries .language and .language_probability.
+
+        Raises:
+            TranscriptionError: if the model inference fails.
         """
-        return ([SegmentStub(text="placeholder")], InfoStub())
+        try:
+            segments, info = self.model.transcribe(audio_path, beam_size=5)
+        except Exception as exc:
+            raise TranscriptionError(
+                "Whisper model inference failed",
+                detail=str(exc),
+            ) from exc
+
+        # D-11: materialise the lazy generator *immediately* to avoid
+        # leaking it across function boundaries where it could silently
+        # truncate result text.
+        return (list(segments), info)
