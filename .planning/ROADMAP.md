@@ -22,7 +22,13 @@ v2t2 delivers an async transcription server in two phases. Phase 1 establishes t
   3. User can poll GET /jobs/{id} and observe the job transition through statuses (pending → processing → completed, or error with details) with estimated completion
   4. User can retrieve a completed transcription as plain text via GET /jobs/{id}/result?format=text
   5. After restarting the server, previously submitted jobs and their results are still accessible and queryable
-**Plans**: TBD
+**Plans**: 4 plans
+
+**Plan list:**
+- [ ] 01-01-PLAN.md — Project scaffold + config + logging + CLI + health endpoint
+- [ ] 01-02-PLAN.md — Transcription happy path: models + in-memory store + API routes + stub worker
+- [ ] 01-03-PLAN.md — Real persistence (atomic JSON) + real engine (faster-whisper) + real worker (ffmpeg)
+- [ ] 01-04-PLAN.md — Error handling (RFC 7807) + validation + crash recovery + integration tests
 
 ### Phase 2: Video Support & Full API
 **Goal**: Users can submit video files for transcription (with automatic audio extraction), retrieve structured JSON results with segments and timestamps, and query server health with model status and job statistics.
