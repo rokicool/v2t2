@@ -10,7 +10,7 @@ v2t2 is an async transcription server that accepts audio and video files, transc
 - **Crash-safe** — Atomic file writes; jobs survive server restarts
 - **Observable** — Structured logging to terminal (colored) and rotating log file (JSON)
 - **Health endpoint** — Model info, uptime, job statistics
-- **Single binary** — `v2t2 serve` is all you need; no Docker, no databases
+- **Single binary** — `v2t2` is all you need; no Docker, no databases
 
 ## Requirements
 
@@ -36,12 +36,12 @@ choco install ffmpeg
 
 ```bash
 # Clone and install
-git clone https://github.com/anomalyco/v2t2.git
+git clone https://github.com/rokicool/v2t2.git
 cd v2t2
 uv sync
 
 # Start the server (downloads the model on first run)
-uv run v2t2 serve
+uv run v2t2
 
 # In another terminal, submit a file
 curl -F "file=@recording.wav" http://localhost:8000/jobs/
@@ -58,7 +58,7 @@ curl http://localhost:8000/jobs/a1b2c3d4-.../result?format=text
 ## CLI Reference
 
 ```
-v2t2 serve [OPTIONS]
+v2t2 [OPTIONS]
 ```
 
 | Flag | Default | Description |
@@ -178,7 +178,7 @@ v2t2 uses [pydantic-settings](https://docs.pydantic.dev/latest/concepts/pydantic
 ## Architecture
 
 ```
-v2t2 serve
+v2t2
   └─ Uvicorn + FastAPI
        ├── POST /jobs/          submit file → create job
        ├── GET  /jobs/{id}       poll status
@@ -225,7 +225,7 @@ Set `V2T2_DEVICE=cuda` and `V2T2_COMPUTE_TYPE=float16`. Requires a CUDA-capable 
 ERROR: [Errno 48] Address already in use
 ```
 
-Change the port: `v2t2 serve --port 8001`
+Change the port: `v2t2 --port 8001`
 
 ### Jobs disappear after restart
 
@@ -238,7 +238,7 @@ Check that `V2T2_JOBS_DIR` points to a writable, persistent directory. Job state
 uv sync
 
 # Run the server
-uv run v2t2 serve --model tiny
+uv run v2t2 --model tiny
 
 # Run tests (requires ffmpeg)
 uv run pytest
