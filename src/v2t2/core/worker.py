@@ -97,10 +97,13 @@ class TranscriptionWorker:
                     "-y",
                     "-i",
                     input_path,
-                    "-vn",          # drop video streams
-                    "-ar", "16000", # 16 kHz sample rate (Whisper native)
-                    "-ac", "1",     # mono
-                    "-f", "wav",    # WAV output
+                    "-vn",  # drop video streams
+                    "-ar",
+                    "16000",  # 16 kHz sample rate (Whisper native)
+                    "-ac",
+                    "1",  # mono
+                    "-f",
+                    "wav",  # WAV output
                     str(output_path),
                 ],
                 check=True,
@@ -113,9 +116,7 @@ class TranscriptionWorker:
             ) from None
         except subprocess.CalledProcessError as exc:
             stderr_text = (
-                exc.stderr.decode("utf-8", errors="replace")
-                if exc.stderr
-                else "(no stderr)"
+                exc.stderr.decode("utf-8", errors="replace") if exc.stderr else "(no stderr)"
             )
             raise TranscriptionError(
                 "ffmpeg audio preprocessing failed — the file may be "
@@ -127,6 +128,7 @@ class TranscriptionWorker:
 
 
 # ── helpers ───────────────────────────────────────────────────────────
+
 
 def _cleanup_temp_dir(path: Path) -> None:
     """Remove a temp directory created by _preprocess_audio, if it exists."""

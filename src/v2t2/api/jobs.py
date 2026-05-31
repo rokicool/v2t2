@@ -18,13 +18,27 @@ from v2t2.models.job import JobState
 router = APIRouter(prefix="/jobs", tags=["jobs"])
 
 # D-24, D-27: Supported media file extensions for format validation
-SUPPORTED_MEDIA_EXTENSIONS: frozenset[str] = frozenset({
-    # Audio (Phase 1)
-    ".wav", ".mp3", ".flac", ".ogg", ".m4a", ".aac", ".wma",
-    ".opus", ".webm", ".aiff", ".au",
-    # Video (Phase 2 — D-27)
-    ".mp4", ".mkv", ".mov", ".avi",
-})
+SUPPORTED_MEDIA_EXTENSIONS: frozenset[str] = frozenset(
+    {
+        # Audio (Phase 1)
+        ".wav",
+        ".mp3",
+        ".flac",
+        ".ogg",
+        ".m4a",
+        ".aac",
+        ".wma",
+        ".opus",
+        ".webm",
+        ".aiff",
+        ".au",
+        # Video (Phase 2 — D-27)
+        ".mp4",
+        ".mkv",
+        ".mov",
+        ".avi",
+    }
+)
 
 
 @router.post("/", status_code=202)
@@ -62,10 +76,7 @@ async def submit_job(
             if int(content_length) > max_size_bytes:
                 raise HTTPException(
                     status_code=413,
-                    detail=(
-                        f"File exceeds maximum upload size of "
-                        f"{settings.max_upload_size_mb}MB"
-                    ),
+                    detail=(f"File exceeds maximum upload size of {settings.max_upload_size_mb}MB"),
                 )
         except ValueError:
             pass  # malformed header — fall through to spooled check
@@ -78,10 +89,7 @@ async def submit_job(
         if spooled_size > max_size_bytes:
             raise HTTPException(
                 status_code=413,
-                detail=(
-                    f"File exceeds maximum upload size of "
-                    f"{settings.max_upload_size_mb}MB"
-                ),
+                detail=(f"File exceeds maximum upload size of {settings.max_upload_size_mb}MB"),
             )
     except HTTPException:
         raise

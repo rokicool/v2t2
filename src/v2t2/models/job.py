@@ -53,8 +53,6 @@ class Job(BaseModel):
         """
         allowed = VALID_TRANSITIONS.get(self.status, set())
         if new_state not in allowed:
-            raise ValueError(
-                f"Invalid transition: {self.status.value} → {new_state.value}"
-            )
+            raise ValueError(f"Invalid transition: {self.status.value} → {new_state.value}")
         self.status = new_state
         self.updated_at = datetime.now(UTC)

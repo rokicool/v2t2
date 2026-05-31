@@ -16,10 +16,19 @@ def _make_test_video(ext: str) -> Path:
     path = Path(tempfile.mktemp(suffix=f".{ext}"))
     subprocess.run(
         [
-            "ffmpeg", "-y",
-            "-f", "lavfi", "-i", "anullsrc=r=16000:cl=mono",
-            "-f", "lavfi", "-i", "color=c=black:s=320x240:d=1",
-            "-shortest", "-t", "1",
+            "ffmpeg",
+            "-y",
+            "-f",
+            "lavfi",
+            "-i",
+            "anullsrc=r=16000:cl=mono",
+            "-f",
+            "lavfi",
+            "-i",
+            "color=c=black:s=320x240:d=1",
+            "-shortest",
+            "-t",
+            "1",
             str(path),
         ],
         check=True,
@@ -35,9 +44,7 @@ def test_submit_video_mp4(test_app):
         with open(video_path, "rb") as f:
             files = {"file": (f"test.{video_path.suffix}", f, "video/mp4")}
             resp = test_app.post("/jobs/", files=files)
-        assert resp.status_code == 202, (
-            f"Expected 202 for MP4, got {resp.status_code}: {resp.text}"
-        )
+        assert resp.status_code == 202, f"Expected 202 for MP4, got {resp.status_code}: {resp.text}"
         assert "job_id" in resp.json()
     finally:
         video_path.unlink(missing_ok=True)
@@ -50,9 +57,7 @@ def test_submit_video_mkv(test_app):
         with open(video_path, "rb") as f:
             files = {"file": (f"test.{video_path.suffix}", f, "video/x-matroska")}
             resp = test_app.post("/jobs/", files=files)
-        assert resp.status_code == 202, (
-            f"Expected 202 for MKV, got {resp.status_code}: {resp.text}"
-        )
+        assert resp.status_code == 202, f"Expected 202 for MKV, got {resp.status_code}: {resp.text}"
         assert "job_id" in resp.json()
     finally:
         video_path.unlink(missing_ok=True)
@@ -65,9 +70,7 @@ def test_submit_video_mov(test_app):
         with open(video_path, "rb") as f:
             files = {"file": (f"test.{video_path.suffix}", f, "video/quicktime")}
             resp = test_app.post("/jobs/", files=files)
-        assert resp.status_code == 202, (
-            f"Expected 202 for MOV, got {resp.status_code}: {resp.text}"
-        )
+        assert resp.status_code == 202, f"Expected 202 for MOV, got {resp.status_code}: {resp.text}"
         assert "job_id" in resp.json()
     finally:
         video_path.unlink(missing_ok=True)
@@ -80,9 +83,7 @@ def test_submit_video_avi(test_app):
         with open(video_path, "rb") as f:
             files = {"file": (f"test.{video_path.suffix}", f, "video/x-msvideo")}
             resp = test_app.post("/jobs/", files=files)
-        assert resp.status_code == 202, (
-            f"Expected 202 for AVI, got {resp.status_code}: {resp.text}"
-        )
+        assert resp.status_code == 202, f"Expected 202 for AVI, got {resp.status_code}: {resp.text}"
         assert "job_id" in resp.json()
     finally:
         video_path.unlink(missing_ok=True)
@@ -92,9 +93,7 @@ def test_unsupported_video_format(test_app):
     """Submit .3gp (not in accepted list) → 422."""
     files = {"file": ("test.3gp", b"fake-video-data", "video/3gpp")}
     resp = test_app.post("/jobs/", files=files)
-    assert resp.status_code == 422, (
-        f"Expected 422 for .3gp, got {resp.status_code}: {resp.text}"
-    )
+    assert resp.status_code == 422, f"Expected 422 for .3gp, got {resp.status_code}: {resp.text}"
     body = resp.json()
     assert "media" in body["detail"].lower(), (
         f"Expected 'media' in error detail, got: {body['detail']}"
@@ -117,7 +116,5 @@ def test_wav_still_accepted(test_app):
 
     files = {"file": ("test.wav", wav_bytes, "audio/wav")}
     resp = test_app.post("/jobs/", files=files)
-    assert resp.status_code == 202, (
-        f"Expected 202 for WAV, got {resp.status_code}: {resp.text}"
-    )
+    assert resp.status_code == 202, f"Expected 202 for WAV, got {resp.status_code}: {resp.text}"
     assert "job_id" in resp.json()

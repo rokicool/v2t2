@@ -11,6 +11,7 @@ as a background asyncio task started from the FastAPI lifespan.
 import asyncio
 import contextlib
 from pathlib import Path
+from typing import Any
 
 import structlog
 from fastapi import UploadFile
@@ -70,7 +71,7 @@ class JobManager:
         """Return the transcription result text, or None."""
         return self.store.load_result(job_id)
 
-    def get_json_result(self, job_id: str) -> dict | None:
+    def get_json_result(self, job_id: str) -> dict[str, Any] | None:
         """Return the structured transcription result, or None (D-39)."""
         return self.store.load_json_result(job_id)
 
@@ -165,19 +166,20 @@ class JobManager:
             # result is now TranscribeResult (D-35)
 
             # D-31: store structured JSON result
-            self.store.save_json_result(job.job_id, {
-                "job_id": job.job_id,
-                "text": result.text,
-                "language": result.language,
-                "language_probability": result.language_probability,
-                "segments": result.segments,
-            })
+            self.store.save_json_result(
+                job.job_id,
+                {
+                    "job_id": job.job_id,
+                    "text": result.text,
+                    "language": result.language,
+                    "language_probability": result.language_probability,
+                    "segments": result.segments,
+                },
+            )
             # Also store plain text for backward compatibility
             self.store.save_result(job.job_id, result.text)
 
-            job.result_path = str(
-                self.store.job_dir(job.job_id) / "result.json"
-            )
+            job.result_path = str(self.store.job_dir(job.job_id) / "result.json")
             job.progress_pct = 100
             job.transition_to(JobState.COMPLETED)
             logger.info("Job completed", job_id=job.job_id)

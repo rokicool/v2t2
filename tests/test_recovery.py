@@ -8,7 +8,6 @@ Per D-05 (atomic writes), D-07 (crash recovery).
 """
 
 import json
-import os
 import tempfile
 
 from v2t2.core.job_store import JobStore
@@ -33,17 +32,13 @@ def test_crash_recovery():
         # Recover
         recovered = store.recover_crashed_jobs()
 
-        assert len(recovered) == 1, (
-            f"Expected 1 recovered job, got {len(recovered)}: {recovered}"
-        )
+        assert len(recovered) == 1, f"Expected 1 recovered job, got {len(recovered)}: {recovered}"
         assert recovered[0] == job.job_id
 
         # Verify the job was reset
         reloaded = store.load_job(job.job_id)
         assert reloaded is not None
-        assert reloaded.status == JobState.PENDING, (
-            f"Expected PENDING, got {reloaded.status}"
-        )
+        assert reloaded.status == JobState.PENDING, f"Expected PENDING, got {reloaded.status}"
         assert reloaded.error_message == "Recovered after server restart", (
             f"Unexpected error_message: {reloaded.error_message}"
         )
@@ -59,9 +54,7 @@ def test_crash_recovery():
 
         # Second recovery should report 0 recovered
         recovered2 = store.recover_crashed_jobs()
-        assert len(recovered2) == 0, (
-            f"Expected 0 recovered, got {len(recovered2)}"
-        )
+        assert len(recovered2) == 0, f"Expected 0 recovered, got {len(recovered2)}"
 
         # COMPLETED/FAILED jobs should be untouched
         assert store.load_job(completed_job.job_id).status == JobState.COMPLETED
@@ -99,9 +92,7 @@ def test_atomic_write_integrity():
 
         # No .tmp files should remain
         tmp_files = list(job_dir.glob("*.tmp"))
-        assert len(tmp_files) == 0, (
-            f"Found unexpected .tmp files: {[str(p) for p in tmp_files]}"
-        )
+        assert len(tmp_files) == 0, f"Found unexpected .tmp files: {[str(p) for p in tmp_files]}"
 
         # Overwrite the same job (simulating status update)
         job.transition_to(JobState.PROCESSING)
@@ -115,6 +106,5 @@ def test_atomic_write_integrity():
         # Still no .tmp files
         tmp_files_after = list(job_dir.glob("*.tmp"))
         assert len(tmp_files_after) == 0, (
-            f"Found .tmp files after overwrite: "
-            f"{[str(p) for p in tmp_files_after]}"
+            f"Found .tmp files after overwrite: {[str(p) for p in tmp_files_after]}"
         )

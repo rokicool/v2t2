@@ -9,8 +9,7 @@ import time
 import wave
 
 
-def _generate_silent_wav(duration_sec: float = 1.0,
-                         sample_rate: int = 16000) -> bytes:
+def _generate_silent_wav(duration_sec: float = 1.0, sample_rate: int = 16000) -> bytes:
     """Generate a silent WAV file in memory."""
     buf = io.BytesIO()
     n_frames = int(sample_rate * duration_sec)
@@ -22,8 +21,7 @@ def _generate_silent_wav(duration_sec: float = 1.0,
     return buf.getvalue()
 
 
-def _wait_for_completion(client, job_id: str, max_polls: int = 15,
-                         interval: float = 2.0) -> dict:
+def _wait_for_completion(client, job_id: str, max_polls: int = 15, interval: float = 2.0) -> dict:
     """Poll GET /jobs/{job_id} until 'completed', returns job dict."""
     for _ in range(max_polls):
         resp = client.get(f"/jobs/{job_id}")
@@ -46,22 +44,16 @@ def test_json_result_segments(test_app):
     job_data = _wait_for_completion(test_app, job_id)
     assert job_data, f"Job {job_id} did not complete"
 
-    result_resp = test_app.get(f"/jobs/{job_id}/result",
-                               params={"format": "json"})
+    result_resp = test_app.get(f"/jobs/{job_id}/result", params={"format": "json"})
     assert result_resp.status_code == 200, (
         f"Expected 200, got {result_resp.status_code}: {result_resp.text}"
     )
-    assert result_resp.headers.get("content-type", "").startswith(
-        "application/json"
-    )
+    assert result_resp.headers.get("content-type", "").startswith("application/json")
 
     body = result_resp.json()
     # Verify all expected top-level keys
-    for key in ("job_id", "text", "language", "language_probability",
-                "segments"):
-        assert key in body, (
-            f"Expected key '{key}' in JSON result, got keys: {list(body.keys())}"
-        )
+    for key in ("job_id", "text", "language", "language_probability", "segments"):
+        assert key in body, f"Expected key '{key}' in JSON result, got keys: {list(body.keys())}"
 
     assert body["job_id"] == job_id
     assert isinstance(body["segments"], list)
@@ -79,8 +71,7 @@ def test_json_result_segment_shape(test_app):
     job_data = _wait_for_completion(test_app, job_id)
     assert job_data, f"Job {job_id} did not complete"
 
-    result_resp = test_app.get(f"/jobs/{job_id}/result",
-                               params={"format": "json"})
+    result_resp = test_app.get(f"/jobs/{job_id}/result", params={"format": "json"})
     assert result_resp.status_code == 200
 
     body = result_resp.json()
@@ -95,9 +86,7 @@ def test_json_result_segment_shape(test_app):
         assert isinstance(segment["words"], list)
         for word in segment["words"]:
             for word_key in ("word", "start", "end", "probability"):
-                assert word_key in word, (
-                    f"Expected '{word_key}' in word, got {list(word.keys())}"
-                )
+                assert word_key in word, f"Expected '{word_key}' in word, got {list(word.keys())}"
 
 
 def test_json_result_text_format_equivalence(test_app):
@@ -111,10 +100,8 @@ def test_json_result_text_format_equivalence(test_app):
     job_data = _wait_for_completion(test_app, job_id)
     assert job_data, f"Job {job_id} did not complete"
 
-    text_resp = test_app.get(f"/jobs/{job_id}/result",
-                             params={"format": "text"})
-    json_resp = test_app.get(f"/jobs/{job_id}/result",
-                             params={"format": "json"})
+    text_resp = test_app.get(f"/jobs/{job_id}/result", params={"format": "text"})
+    json_resp = test_app.get(f"/jobs/{job_id}/result", params={"format": "json"})
     assert text_resp.status_code == 200
     assert json_resp.status_code == 200
 
@@ -137,8 +124,7 @@ def test_unsupported_format_error(test_app):
     job_data = _wait_for_completion(test_app, job_id)
     assert job_data, f"Job {job_id} did not complete"
 
-    result_resp = test_app.get(f"/jobs/{job_id}/result",
-                               params={"format": "srt"})
+    result_resp = test_app.get(f"/jobs/{job_id}/result", params={"format": "srt"})
     assert result_resp.status_code == 400, (
         f"Expected 400, got {result_resp.status_code}: {result_resp.text}"
     )

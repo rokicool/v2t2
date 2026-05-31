@@ -10,8 +10,7 @@ import time
 import wave
 
 
-def generate_silent_wav(duration_sec: float = 1.0,
-                        sample_rate: int = 16000) -> bytes:
+def generate_silent_wav(duration_sec: float = 1.0, sample_rate: int = 16000) -> bytes:
     """Generate a silent WAV file in memory.
 
     Creates a 16kHz mono 16-bit WAV file with the specified duration.
@@ -32,8 +31,7 @@ def generate_silent_wav(duration_sec: float = 1.0,
     return buf.getvalue()
 
 
-def wait_for_job(client, job_id: str, max_polls: int = 15,
-                 interval: float = 2.0) -> dict:
+def wait_for_job(client, job_id: str, max_polls: int = 15, interval: float = 2.0) -> dict:
     """Poll GET /jobs/{job_id} until status is 'completed' or max_polls exhausted.
 
     Returns the final job status dict.
@@ -96,8 +94,7 @@ def test_transcription_happy_path(test_app):
     )
 
     # 5. Retrieve JSON result — verify structure
-    json_resp = test_app.get(f"/jobs/{job_id}/result",
-                             params={"format": "json"})
+    json_resp = test_app.get(f"/jobs/{job_id}/result", params={"format": "json"})
     assert json_resp.status_code == 200, (
         f"Expected 200, got {json_resp.status_code}: {json_resp.text}"
     )

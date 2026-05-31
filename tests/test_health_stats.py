@@ -8,8 +8,7 @@ import time
 import wave
 
 
-def _generate_silent_wav(duration_sec: float = 1.0,
-                         sample_rate: int = 16000) -> bytes:
+def _generate_silent_wav(duration_sec: float = 1.0, sample_rate: int = 16000) -> bytes:
     """Generate a silent WAV file in memory."""
     buf = io.BytesIO()
     n_frames = int(sample_rate * duration_sec)
@@ -21,8 +20,7 @@ def _generate_silent_wav(duration_sec: float = 1.0,
     return buf.getvalue()
 
 
-def _wait_for_completion(client, job_id: str, max_polls: int = 15,
-                         interval: float = 2.0) -> dict:
+def _wait_for_completion(client, job_id: str, max_polls: int = 15, interval: float = 2.0) -> dict:
     """Poll GET /jobs/{job_id} until 'completed', returns job dict."""
     for _ in range(max_polls):
         resp = client.get(f"/jobs/{job_id}")
@@ -40,14 +38,11 @@ def test_health_has_job_stats(test_app):
     assert resp.status_code == 200
     body = resp.json()
     assert "job_stats" in body, (
-        f"Expected 'job_stats' in health response, got keys: "
-        f"{list(body.keys())}"
+        f"Expected 'job_stats' in health response, got keys: {list(body.keys())}"
     )
     stats = body["job_stats"]
     for key in ("total", "pending", "processing", "completed", "failed"):
-        assert key in stats, (
-            f"Expected key '{key}' in job_stats, got {list(stats.keys())}"
-        )
+        assert key in stats, f"Expected key '{key}' in job_stats, got {list(stats.keys())}"
         assert isinstance(stats[key], int)
 
 
@@ -72,9 +67,7 @@ def test_health_stats_shows_jobs(test_app):
     resp = test_app.get("/health")
     assert resp.status_code == 200
     stats = resp.json()["job_stats"]
-    assert stats["total"] == 1, (
-        f"Expected total=1, got total={stats['total']}: {stats}"
-    )
+    assert stats["total"] == 1, f"Expected total=1, got total={stats['total']}: {stats}"
 
 
 def test_health_stats_after_completion(test_app):
@@ -91,9 +84,5 @@ def test_health_stats_after_completion(test_app):
     resp = test_app.get("/health")
     assert resp.status_code == 200
     stats = resp.json()["job_stats"]
-    assert stats["total"] >= 1, (
-        f"Expected total>=1, got {stats['total']}: {stats}"
-    )
-    assert stats["completed"] >= 1, (
-        f"Expected completed>=1, got {stats['completed']}: {stats}"
-    )
+    assert stats["total"] >= 1, f"Expected total>=1, got {stats['total']}: {stats}"
+    assert stats["completed"] >= 1, f"Expected completed>=1, got {stats['completed']}: {stats}"

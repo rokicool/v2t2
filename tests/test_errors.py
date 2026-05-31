@@ -14,7 +14,6 @@ import wave
 
 import pytest
 
-
 # ── helpers ────────────────────────────────────────────────────────────
 
 
@@ -42,12 +41,9 @@ def test_upload_unsupported_format(test_app):
     files = {"file": ("report.txt", b"not audio", "text/plain")}
     resp = test_app.post("/jobs/", files=files)
 
-    assert resp.status_code == 422, (
-        f"Expected 422, got {resp.status_code}: {resp.text}"
-    )
+    assert resp.status_code == 422, f"Expected 422, got {resp.status_code}: {resp.text}"
     body = resp.json()
-    assert _problem_detail_keys(resp) >= {"type", "title", "status",
-                                           "detail", "instance"}
+    assert _problem_detail_keys(resp) >= {"type", "title", "status", "detail", "instance"}
     assert body["type"] == "https://v2t2.example.com/errors/422"
     assert body["title"] == "Unprocessable Entity"
     assert body["status"] == 422
@@ -58,12 +54,9 @@ def test_job_not_found_404(test_app):
     """GET a nonexistent job → 404 Problem Detail."""
     resp = test_app.get("/jobs/00000000-0000-0000-0000-000000000000")
 
-    assert resp.status_code == 404, (
-        f"Expected 404, got {resp.status_code}: {resp.text}"
-    )
+    assert resp.status_code == 404, f"Expected 404, got {resp.status_code}: {resp.text}"
     body = resp.json()
-    assert _problem_detail_keys(resp) >= {"type", "title", "status",
-                                           "detail", "instance"}
+    assert _problem_detail_keys(resp) >= {"type", "title", "status", "detail", "instance"}
     assert body["type"] == "https://v2t2.example.com/errors/404"
     assert body["title"] == "Not Found"
     assert body["status"] == 404
@@ -79,8 +72,7 @@ def test_result_not_ready_404(test_app):
     job_id = post_resp.json()["job_id"]
 
     # Result should not be ready while job is PENDING/PROCESSING
-    result_resp = test_app.get(f"/jobs/{job_id}/result",
-                               params={"format": "text"})
+    result_resp = test_app.get(f"/jobs/{job_id}/result", params={"format": "text"})
     assert result_resp.status_code == 404, (
         f"Expected 404, got {result_resp.status_code}: {result_resp.text}"
     )
@@ -117,13 +109,10 @@ def test_failed_job_surfaces_error(test_app):
 
     assert status is not None, f"Job {job_id} never transitioned to 'failed'"
     assert status["status"] == "failed"
-    assert status.get("error_message"), (
-        f"Expected error_message on failed job, got {status}"
-    )
+    assert status.get("error_message"), f"Expected error_message on failed job, got {status}"
 
     # GET /result on failed job → 422 with error message
-    result_resp = test_app.get(f"/jobs/{job_id}/result",
-                               params={"format": "text"})
+    result_resp = test_app.get(f"/jobs/{job_id}/result", params={"format": "text"})
     assert result_resp.status_code == 422, (
         f"Expected 422, got {result_resp.status_code}: {result_resp.text}"
     )
@@ -147,9 +136,7 @@ def test_server_at_capacity_429(test_app):
     # Submit first job
     files1 = {"file": ("first.wav", wav_bytes, "audio/wav")}
     resp1 = test_app.post("/jobs/", files=files1)
-    assert resp1.status_code == 202, (
-        f"First job: expected 202, got {resp1.status_code}"
-    )
+    assert resp1.status_code == 202, f"First job: expected 202, got {resp1.status_code}"
     job1_id = resp1.json()["job_id"]
 
     # Poll until the first job enters PROCESSING (semaphore acquired)
@@ -172,8 +159,7 @@ def test_server_at_capacity_429(test_app):
         pytest.skip("First job completed too fast — capacity guard not exercised")
 
     body = resp2.json()
-    assert _problem_detail_keys(resp2) >= {"type", "title", "status",
-                                            "detail", "instance"}
+    assert _problem_detail_keys(resp2) >= {"type", "title", "status", "detail", "instance"}
     assert body["type"] == "https://v2t2.example.com/errors/429"
     assert body["title"] == "Too Many Requests"
     assert body["status"] == 429
@@ -181,8 +167,7 @@ def test_server_at_capacity_429(test_app):
     # Retry-After header must be present
     retry_after = resp2.headers.get("retry-after")
     assert retry_after is not None, (
-        f"Expected Retry-After header, got headers: "
-        f"{dict(resp2.headers)}"
+        f"Expected Retry-After header, got headers: {dict(resp2.headers)}"
     )
 
 
@@ -198,9 +183,10 @@ def test_upload_oversized_file():
         os.environ["V2T2_COMPUTE_TYPE"] = "auto"
         os.environ["V2T2_MAX_UPLOAD_SIZE_MB"] = "1"
 
+        from fastapi.testclient import TestClient
+
         from v2t2.app import create_app
         from v2t2.config import Settings
-        from fastapi.testclient import TestClient
 
         settings = Settings()
         app = create_app(settings)
@@ -210,13 +196,9 @@ def test_upload_oversized_file():
             files = {"file": ("big.wav", oversize_data, "audio/wav")}
             resp = client.post("/jobs/", files=files)
 
-            assert resp.status_code == 413, (
-                f"Expected 413, got {resp.status_code}: {resp.text}"
-            )
+            assert resp.status_code == 413, f"Expected 413, got {resp.status_code}: {resp.text}"
             body = resp.json()
-            assert _problem_detail_keys(resp) >= {
-                "type", "title", "status", "detail", "instance"
-            }
+            assert _problem_detail_keys(resp) >= {"type", "title", "status", "detail", "instance"}
             assert body["type"] == "https://v2t2.example.com/errors/413"
             assert body["title"] == "Payload Too Large"
             assert body["status"] == 413
@@ -239,15 +221,12 @@ def test_bad_format_param(test_app):
                 break
         time.sleep(0.5)
 
-    result_resp = test_app.get(f"/jobs/{job_id}/result",
-                               params={"format": "srt"})
+    result_resp = test_app.get(f"/jobs/{job_id}/result", params={"format": "srt"})
     assert result_resp.status_code == 400, (
         f"Expected 400, got {result_resp.status_code}: {result_resp.text}"
     )
     body = result_resp.json()
-    assert _problem_detail_keys(result_resp) >= {
-        "type", "title", "status", "detail", "instance"
-    }
+    assert _problem_detail_keys(result_resp) >= {"type", "title", "status", "detail", "instance"}
     assert "srt" in body["detail"].lower()
     assert "text" in body["detail"].lower()
     assert "json" in body["detail"].lower()

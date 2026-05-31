@@ -17,10 +17,19 @@ def _generate_test_video(path: Path) -> None:
     """Generate a synthetic MP4 with a 440 Hz sine wave audio track."""
     subprocess.run(
         [
-            "ffmpeg", "-y",
-            "-f", "lavfi", "-i", "sine=frequency=440:duration=3",
-            "-f", "lavfi", "-i", "color=c=black:s=320x240:d=3",
-            "-shortest", "-t", "3",
+            "ffmpeg",
+            "-y",
+            "-f",
+            "lavfi",
+            "-i",
+            "sine=frequency=440:duration=3",
+            "-f",
+            "lavfi",
+            "-i",
+            "color=c=black:s=320x240:d=3",
+            "-shortest",
+            "-t",
+            "3",
             str(path),
         ],
         check=True,
@@ -28,8 +37,7 @@ def _generate_test_video(path: Path) -> None:
     )
 
 
-def _wait_for_job(client, job_id: str, max_polls: int = 30,
-                  interval: float = 2.0) -> dict:
+def _wait_for_job(client, job_id: str, max_polls: int = 30, interval: float = 2.0) -> dict:
     """Poll GET /jobs/{job_id} until status is 'completed' or max_polls exhausted."""
     for _ in range(max_polls):
         resp = client.get(f"/jobs/{job_id}")
@@ -71,17 +79,12 @@ def test_e2e_video_transcription(test_app):
         )
 
         # Retrieve text result
-        result_resp = test_app.get(
-            f"/jobs/{job_id}/result", params={"format": "text"}
-        )
+        result_resp = test_app.get(f"/jobs/{job_id}/result", params={"format": "text"})
         assert result_resp.status_code == 200, (
             f"Expected 200, got {result_resp.status_code}: {result_resp.text}"
         )
-        assert result_resp.headers.get("content-type", "").startswith(
-            "text/plain"
-        ), (
-            f"Expected text/plain, got "
-            f"{result_resp.headers.get('content-type')}"
+        assert result_resp.headers.get("content-type", "").startswith("text/plain"), (
+            f"Expected text/plain, got {result_resp.headers.get('content-type')}"
         )
 
         # Real whisper may produce empty string for synthetic sine wave

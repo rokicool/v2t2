@@ -43,9 +43,7 @@ class TranscriptionEngine:
             TranscriptionError: if the model inference fails.
         """
         try:
-            segments, info = self.model.transcribe(
-                audio_path, beam_size=5, word_timestamps=True
-            )
+            segments, info = self.model.transcribe(audio_path, beam_size=5, word_timestamps=True)
         except Exception as exc:
             raise TranscriptionError(
                 "Whisper model inference failed",

@@ -12,6 +12,7 @@ import os
 import shutil
 import tempfile
 from pathlib import Path
+from typing import Any
 
 from fastapi import UploadFile
 
@@ -98,7 +99,7 @@ class JobStore:
         """
         data = self.load_json_result(job_id)
         if data is not None:
-            return data.get("text", "")
+            return str(data.get("text", ""))
         # Fallback: Phase 1 jobs only have result.txt
         result_path = self.job_dir(job_id) / "result.txt"
         if not result_path.exists():
@@ -108,7 +109,7 @@ class JobStore:
         except OSError:
             return None
 
-    def save_json_result(self, job_id: str, result: dict) -> None:
+    def save_json_result(self, job_id: str, result: dict[str, Any]) -> None:
         """Atomic write of structured transcription result to result.json (D-31)."""
         job_dir = self.job_dir(job_id)
         job_dir.mkdir(parents=True, exist_ok=True)
@@ -120,14 +121,14 @@ class JobStore:
             os.fsync(f.fileno())
         os.replace(tmp_path, result_path)
 
-    def load_json_result(self, job_id: str) -> dict | None:
+    def load_json_result(self, job_id: str) -> dict[str, Any] | None:
         """Load structured transcription result from result.json."""
         result_path = self.job_dir(job_id) / "result.json"
         if not result_path.exists():
             return None
         try:
             with open(result_path) as f:
-                return json.load(f)
+                return json.load(f)  # type: ignore[no-any-return]
         except (json.JSONDecodeError, OSError):
             return None
 

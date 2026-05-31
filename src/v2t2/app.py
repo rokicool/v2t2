@@ -93,9 +93,7 @@ def create_app(settings: Settings) -> FastAPI:
     # ── RFC 7807 Exception Handlers (D-18) ──────────────────────────
 
     @app.exception_handler(StarletteHTTPException)
-    async def problem_detail_handler(
-        request: Request, exc: StarletteHTTPException
-    ) -> JSONResponse:
+    async def problem_detail_handler(request: Request, exc: StarletteHTTPException) -> JSONResponse:
         """Return RFC 7807 Problem Details for all HTTP exceptions."""
         status_code = exc.status_code
         headers = getattr(exc, "headers", None)
@@ -112,9 +110,7 @@ def create_app(settings: Settings) -> FastAPI:
         )
 
     @app.exception_handler(Exception)
-    async def unhandled_exception_handler(
-        request: Request, exc: Exception
-    ) -> JSONResponse:
+    async def unhandled_exception_handler(request: Request, exc: Exception) -> JSONResponse:
         """Catch-all handler for unhandled exceptions.
 
         Returns generic 500 Problem Detail — no stack traces per ASVS V7.
