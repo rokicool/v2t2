@@ -1018,27 +1018,27 @@ class TranscriptionWorker:
 | A4 | `WatchedFileHandler` works correctly with log rotation on macOS | Architecture Patterns | `RotatingFileHandler` is also available; planner should use whichever works on the target platform |
 | A5 | RFC 7807 `type` URI scheme `https://v2t2.example.com/errors/{status}` is acceptable as a placeholder | Architecture Patterns | Within the agent's discretion per CONTEXT.md — planner can choose final URI scheme |
 
-## Open Questions
+## Open Questions (RESOLVED)
 
 1. **Job store directory layout details (agent's discretion)**
    - What we know: Flat `jobs/{uuid}/` with `job.json` and `result.txt` is the recommended pattern
    - What's unclear: Whether to store the uploaded file inside or outside the job directory
-   - Recommendation: Store inside `jobs/{uuid}/input.ext` for self-contained job directories. Cleanup is then a simple `rm -rf jobs/{uuid}/`
+   - RESOLVED: Store inside `jobs/{uuid}/input.ext` for self-contained job directories. Cleanup is then a simple `rm -rf jobs/{uuid}/`
 
 2. **Log message field naming (agent's discretion)**
    - What we know: structlog auto-adds `event`, `level`, `timestamp`, `logger`
    - What's unclear: Whether to add custom fields like `job_id`, `duration_ms` to every log event
-   - Recommendation: Bind `job_id` to the logger context during job processing. Add `duration_ms` to the completion log event.
+   - RESOLVED: Bind `job_id` to the logger context during job processing. Add `duration_ms` to the completion log event.
 
 3. **Shutdown drain timeout value (agent's discretion)**
    - What we know: Need a timeout so server doesn't hang indefinitely on shutdown
    - What's unclear: Appropriate default for transcription (which can take minutes)
-   - Recommendation: Default 60 seconds. For long transcriptions, the job will be in PROCESSING state and recovered to PENDING on next startup (D-07 crash recovery handles this).
+   - RESOLVED: Default 60 seconds. For long transcriptions, the job will be in PROCESSING state and recovered to PENDING on next startup (D-07 crash recovery handles this).
 
 4. **Faster-whisper native audio format support vs. ffmpeg preprocessing**
    - What we know: faster-whisper's PyAV can decode most audio formats directly (the README says "FFmpeg does **not** need to be installed on the system")
    - What's unclear: Whether to skip ffmpeg preprocessing for audio files and use it only for video extraction (Phase 2)
-   - Recommendation: For Phase 1 (audio only), rely on faster-whisper's built-in PyAV decoding. Only invoke ffmpeg when the format is unsupported or for video extraction in Phase 2. Still check for ffmpeg at startup and report availability in `/health`.
+   - RESOLVED: For Phase 1 (audio only), rely on faster-whisper's built-in PyAV decoding. Only invoke ffmpeg when the format is unsupported or for video extraction in Phase 2. Still check for ffmpeg at startup and report availability in `/health`.
 
 ## Environment Availability
 
