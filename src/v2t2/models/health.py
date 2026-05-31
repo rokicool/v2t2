@@ -1,9 +1,10 @@
 """Health endpoint response model.
 
-Per D-16: GET /health returns status, model name, ffmpeg availability, and uptime.
+Per D-16, D-33: GET /health returns status, model name, ffmpeg availability,
+uptime, and job statistics.
 """
 
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
 
 class HealthResponse(BaseModel):
@@ -13,3 +14,4 @@ class HealthResponse(BaseModel):
     model: str
     ffmpeg_available: bool
     uptime_seconds: float
+    job_stats: dict[str, int] = Field(default_factory=dict)

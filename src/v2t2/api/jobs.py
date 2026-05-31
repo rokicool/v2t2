@@ -2,16 +2,16 @@
 
 POST /jobs/ — submit audio or video file for transcription, returns job_id (202)
 GET  /jobs/{job_id} — poll job status
-GET  /jobs/{job_id}/result — retrieve transcription result as text/plain
+GET  /jobs/{job_id}/result — retrieve transcription result as text/plain or application/json
 
-Per D-13, D-14, D-15, D-18, D-19, D-27.
+Per D-13, D-14, D-15, D-18, D-19, D-27, D-38, D-39, D-40.
 """
 
 from pathlib import Path
 from uuid import UUID
 
 from fastapi import APIRouter, File, HTTPException, Request, UploadFile
-from fastapi.responses import PlainTextResponse
+from fastapi.responses import JSONResponse, PlainTextResponse
 
 from v2t2.models.job import JobState
 
@@ -127,18 +127,24 @@ async def get_job_status(request: Request, job_id: UUID) -> dict[str, object]:
     }
 
 
-@router.get("/{job_id}/result")
+@router.get("/{job_id}/result", response_model=None)
 async def get_job_result(
     request: Request,
     job_id: UUID,
     format: str = "text",
-) -> PlainTextResponse:
-    """D-15: Retrieve transcription result as plain text.
+) -> PlainTextResponse | JSONResponse:
+    """D-15/D-38/D-39: Retrieve transcription result.
 
-    Returns text/plain with the transcription content.
-    Returns 404 if job not found or result not yet available.
-    Returns 422 if the job failed (D-19).
+    format=text returns text/plain (D-38).
+    format=json returns application/json with segments and timestamps (D-39).
+    Unknown format values return 400 (D-40).
     """
+    if format not in ("text", "json"):
+        raise HTTPException(
+            status_code=400,
+            detail=f"Unknown format '{format}'. Valid formats: text, json",
+        )
+
     manager = request.app.state.job_manager
     job = manager.get_job(str(job_id))
 
@@ -154,8 +160,14 @@ async def get_job_result(
             detail=f"Job failed: {job.error_message}",
         )
 
+    if format == "json":
+        result_data = manager.get_json_result(str(job_id))
+        if result_data is None:
+            raise HTTPException(status_code=404, detail="Result not found")
+        return JSONResponse(content=result_data)
+
+    # format == "text"
     result = manager.get_result(str(job_id))
     if result is None:
         raise HTTPException(status_code=404, detail="Result not found")
-
     return PlainTextResponse(content=result, media_type="text/plain")
