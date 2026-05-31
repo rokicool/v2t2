@@ -7,8 +7,8 @@ API routes for /jobs do not exist yet. It will pass after Task 2-3 wire them.
 """
 
 import io
-import wave
 import time
+import wave
 
 
 def generate_silent_wav(duration_sec: float = 1.0,

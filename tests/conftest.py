@@ -18,6 +18,9 @@ def test_app() -> Generator[TestClient, None, None]:
     Uses a temporary directory for jobs_dir via env override.
     The app uses in-memory JobStore and stub TranscriptionEngine
     so no model download is needed.
+
+    TestClient is used as a context manager to trigger FastAPI lifespan
+    events (startup creates JobManager on app.state, shutdown cleans up).
     """
     with tempfile.TemporaryDirectory() as jobs_dir:
         os.environ["V2T2_JOBS_DIR"] = jobs_dir
@@ -27,5 +30,5 @@ def test_app() -> Generator[TestClient, None, None]:
 
         settings = Settings()
         app = create_app(settings)
-        client = TestClient(app)
-        yield client
+        with TestClient(app) as client:
+            yield client
