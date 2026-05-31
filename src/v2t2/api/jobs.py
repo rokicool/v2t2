@@ -1,10 +1,10 @@
 """Job API endpoints.
 
-POST /jobs/ — submit audio file for transcription, returns job_id (202)
+POST /jobs/ — submit audio or video file for transcription, returns job_id (202)
 GET  /jobs/{job_id} — poll job status
 GET  /jobs/{job_id}/result — retrieve transcription result as text/plain
 
-Per D-13, D-14, D-15, D-18, D-19.
+Per D-13, D-14, D-15, D-18, D-19, D-27.
 """
 
 from pathlib import Path
@@ -17,10 +17,13 @@ from v2t2.models.job import JobState
 
 router = APIRouter(prefix="/jobs", tags=["jobs"])
 
-# D-24: Supported audio file extensions for format validation
-SUPPORTED_AUDIO_EXTENSIONS: frozenset[str] = frozenset({
+# D-24, D-27: Supported media file extensions for format validation
+SUPPORTED_MEDIA_EXTENSIONS: frozenset[str] = frozenset({
+    # Audio (Phase 1)
     ".wav", ".mp3", ".flac", ".ogg", ".m4a", ".aac", ".wma",
     ".opus", ".webm", ".aiff", ".au",
+    # Video (Phase 2 — D-27)
+    ".mp4", ".mkv", ".mov", ".avi",
 })
 
 
@@ -29,7 +32,7 @@ async def submit_job(
     request: Request,
     file: UploadFile = File(...),  # noqa: B008 (FastAPI default pattern)
 ) -> dict[str, str]:
-    """D-13: Submit an audio file for async transcription.
+    """D-13: Submit an audio or video file for async transcription.
 
     Returns 202 Accepted with the assigned job_id.
     Returns 413 if the file exceeds the upload size limit.
@@ -39,15 +42,15 @@ async def submit_job(
     manager = request.app.state.job_manager
     settings = manager.settings
 
-    # ── D-24: File format validation ─────────────────────────────
+    # ── D-24, D-27: File format validation ───────────────────────
     if file.filename:
         ext = Path(file.filename).suffix.lower()
-        if ext not in SUPPORTED_AUDIO_EXTENSIONS:
+        if ext not in SUPPORTED_MEDIA_EXTENSIONS:
             raise HTTPException(
                 status_code=422,
                 detail=(
-                    f"Unsupported audio format: {ext or 'unknown'}. "
-                    f"Supported: {', '.join(sorted(SUPPORTED_AUDIO_EXTENSIONS))}"
+                    f"Unsupported media format: {ext or 'unknown'}. "
+                    f"Supported: {', '.join(sorted(SUPPORTED_MEDIA_EXTENSIONS))}"
                 ),
             )
 
