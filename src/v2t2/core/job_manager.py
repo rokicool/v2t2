@@ -70,6 +70,10 @@ class JobManager:
         """Return the transcription result text, or None."""
         return self.store.load_result(job_id)
 
+    def get_json_result(self, job_id: str) -> dict | None:
+        """Return the structured transcription result, or None (D-39)."""
+        return self.store.load_json_result(job_id)
+
     @property
     def is_at_capacity(self) -> bool:
         """True when the semaphore is fully acquired (at concurrency limit).
@@ -143,8 +147,10 @@ class JobManager:
 
         Transitions the job through PROCESSING → COMPLETED (or FAILED),
         calling the worker in a background thread via asyncio.to_thread
-        (D-09). On completion the result is atomically written to disk
-        (D-26). On failure the error is stored on the job record (D-19).
+        (D-09). On completion the structured result is atomically written
+        as result.json, and plain text is written as result.txt for
+        backward compatibility (D-31, D-35). On failure the error is
+        stored on the job record (D-19).
         """
         try:
             job.transition_to(JobState.PROCESSING)
@@ -152,15 +158,25 @@ class JobManager:
             logger.info("Job processing started", job_id=job.job_id)
 
             # D-09: run transcription in a thread (CTranslate2 releases GIL)
-            result_text = await asyncio.to_thread(
+            result = await asyncio.to_thread(
                 self.worker.transcribe_and_format,
                 job.file_path,
             )
+            # result is now TranscribeResult (D-35)
 
-            # D-26: all-at-once atomic write
-            self.store.save_result(job.job_id, result_text)
+            # D-31: store structured JSON result
+            self.store.save_json_result(job.job_id, {
+                "job_id": job.job_id,
+                "text": result.text,
+                "language": result.language,
+                "language_probability": result.language_probability,
+                "segments": result.segments,
+            })
+            # Also store plain text for backward compatibility
+            self.store.save_result(job.job_id, result.text)
+
             job.result_path = str(
-                self.store.job_dir(job.job_id) / "result.txt"
+                self.store.job_dir(job.job_id) / "result.json"
             )
             job.progress_pct = 100
             job.transition_to(JobState.COMPLETED)
