@@ -9,13 +9,13 @@ Requirements for initial release. Each maps to roadmap phases.
 
 ### Jobs
 
-- [ ] **JOBS-01**: User can submit an audio file via API and receive a unique job ID for tracking
+- [x] **JOBS-01**: User can submit an audio file via API and receive a unique job ID for tracking
 - [ ] **JOBS-02**: User can submit a video file via API (any common format) and receive a unique job ID
-- [ ] **JOBS-03**: User can check the status of a transcription job (queued, processing, done, error)
+- [x] **JOBS-03**: User can check the status of a transcription job (queued, processing, done, error)
 - [ ] **JOBS-04**: User can retrieve a completed transcription result as structured JSON with segments and timestamps
-- [ ] **JOBS-05**: User can retrieve a completed transcription result as plain text
-- [ ] **JOBS-06**: User receives error details when a transcription job fails (corrupt file, unsupported format, etc.)
-- [ ] **JOBS-07**: Transcription jobs and results survive server restarts (file-based persistence with atomic writes)
+- [x] **JOBS-05**: User can retrieve a completed transcription result as plain text
+- [x] **JOBS-06**: User receives error details when a transcription job fails (corrupt file, unsupported format, etc.)
+- [x] **JOBS-07**: Transcription jobs and results survive server restarts (file-based persistence with atomic writes)
 
 ### Health & Stats
 
@@ -23,11 +23,11 @@ Requirements for initial release. Each maps to roadmap phases.
 
 ### Observability
 
-- [ ] **OBSV-01**: Server logs all operations to stdout (colored, structured) and to a rotating log file
+- [x] **OBSV-01**: Server logs all operations to stdout (colored, structured) and to a rotating log file
 
 ### CLI
 
-- [ ] **CLI-01**: Server starts as a command-line utility (e.g., `v2t2 serve`)
+- [x] **CLI-01**: Server starts as a command-line utility (e.g., `v2t2 serve`)
 
 ## v2 Requirements
 
@@ -76,16 +76,16 @@ Which phases cover which requirements. Updated during roadmap creation.
 
 | Requirement | Phase | Status |
 |-------------|-------|--------|
-| CLI-01 | Phase 1 | Pending |
-| OBSV-01 | Phase 1 | Pending |
-| JOBS-01 | Phase 1 | Pending |
-| JOBS-03 | Phase 1 | Pending |
-| JOBS-05 | Phase 1 | Pending |
-| JOBS-06 | Phase 1 | Pending |
-| JOBS-07 | Phase 1 | Pending |
-| JOBS-02 | Phase 2 | Pending |
-| JOBS-04 | Phase 2 | Pending |
-| HLTH-01 | Phase 2 | Pending |
+| CLI-01 | Phase 1 | Satisfied |
+| OBSV-01 | Phase 1 | Satisfied |
+| JOBS-01 | Phase 1 | Satisfied |
+| JOBS-03 | Phase 1 | Satisfied |
+| JOBS-05 | Phase 1 | Satisfied |
+| JOBS-06 | Phase 1 | Satisfied |
+| JOBS-07 | Phase 1 | Satisfied |
+| JOBS-02 | Phase 2 | Planned |
+| JOBS-04 | Phase 2 | Planned |
+| HLTH-01 | Phase 2 | Planned |
 
 **Coverage:**
 - v1 requirements: 10 total
