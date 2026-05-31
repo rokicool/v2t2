@@ -92,11 +92,67 @@ class JobStore:
             raise
 
     def load_result(self, job_id: str) -> str | None:
-        """Read the transcription result text, or None if not yet written."""
+        """Load transcription result as plain text.
+
+        Prefers result.json (Phase 2), falls back to result.txt (Phase 1).
+        """
+        data = self.load_json_result(job_id)
+        if data is not None:
+            return data.get("text", "")
+        # Fallback: Phase 1 jobs only have result.txt
         result_path = self.job_dir(job_id) / "result.txt"
         if not result_path.exists():
             return None
-        return result_path.read_text()
+        try:
+            return result_path.read_text()
+        except OSError:
+            return None
+
+    def save_json_result(self, job_id: str, result: dict) -> None:
+        """Atomic write of structured transcription result to result.json (D-31)."""
+        job_dir = self.job_dir(job_id)
+        job_dir.mkdir(parents=True, exist_ok=True)
+        result_path = job_dir / "result.json"
+        tmp_path = result_path.with_suffix(".json.tmp")
+        with open(tmp_path, "w") as f:
+            json.dump(result, f, indent=2)
+            f.flush()
+            os.fsync(f.fileno())
+        os.replace(tmp_path, result_path)
+
+    def load_json_result(self, job_id: str) -> dict | None:
+        """Load structured transcription result from result.json."""
+        result_path = self.job_dir(job_id) / "result.json"
+        if not result_path.exists():
+            return None
+        try:
+            with open(result_path) as f:
+                return json.load(f)
+        except (json.JSONDecodeError, OSError):
+            return None
+
+    def get_stats(self) -> dict[str, int]:
+        """Return job counts by status: total, pending, processing, completed, failed (D-34)."""
+        stats: dict[str, int] = {
+            "total": 0,
+            "pending": 0,
+            "processing": 0,
+            "completed": 0,
+            "failed": 0,
+        }
+        if not self.jobs_dir.exists():
+            return stats
+        for entry in self.jobs_dir.iterdir():
+            if not entry.is_dir():
+                continue
+            job = self.load_job(entry.name)
+            if job is None:
+                continue
+            stats["total"] += 1
+            status_key = job.status.value
+            if status_key in stats:
+                stats[status_key] += 1
+        return stats
 
     # ── uploaded file handling ────────────────────────────────────────
 
