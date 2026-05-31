@@ -101,7 +101,7 @@ async def submit_job(
 
 
 @router.get("/{job_id}")
-async def get_job_status(request: Request, job_id: UUID) -> dict:
+async def get_job_status(request: Request, job_id: UUID) -> dict[str, object]:
     """D-14: Poll job status.
 
     Returns all D-14 fields: job_id, status, progress_pct,

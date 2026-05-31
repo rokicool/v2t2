@@ -7,7 +7,9 @@ D-11: The transcribe() method always materialises the lazy segment
 generator with list() before returning.
 """
 
-from faster_whisper import WhisperModel
+from typing import Any
+
+from faster_whisper import WhisperModel  # type: ignore[import-untyped]
 
 from v2t2.transcription.errors import TranscriptionError
 
@@ -24,7 +26,7 @@ class TranscriptionEngine:
         """Store a pre-loaded WhisperModel instance."""
         self.model = model
 
-    def transcribe(self, audio_path: str) -> tuple[list, object]:
+    def transcribe(self, audio_path: str) -> tuple[list[Any], Any]:
         """Run faster-whisper inference on the preprocessed audio file.
 
         Returns:

@@ -112,7 +112,7 @@ class JobManager:
                     self._worker_task,
                     timeout=drain_timeout,
                 )
-            except asyncio.TimeoutError:
+            except TimeoutError:
                 self._worker_task.cancel()
                 with contextlib.suppress(asyncio.CancelledError):
                     await self._worker_task

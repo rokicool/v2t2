@@ -15,7 +15,7 @@ from contextlib import asynccontextmanager
 import structlog
 from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse
-from faster_whisper import WhisperModel
+from faster_whisper import WhisperModel  # type: ignore[import-untyped]
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from v2t2.api.router import api_router
@@ -64,6 +64,7 @@ def create_app(settings: Settings) -> FastAPI:
             settings=settings,
         )
 
+        app.state.model_name = settings.model_size
         app.state.job_manager = job_manager
         app.state.start_time = time.monotonic()
 
@@ -77,7 +78,7 @@ def create_app(settings: Settings) -> FastAPI:
         await job_manager.shutdown()
 
     # RFC 7807: Self-documenting HTTP title map
-    HTTP_TITLE_MAP: dict[int, str] = {
+    http_title_map: dict[int, str] = {
         400: "Bad Request",
         404: "Not Found",
         413: "Payload Too Large",
@@ -102,7 +103,7 @@ def create_app(settings: Settings) -> FastAPI:
             status_code=status_code,
             content=ProblemDetail(
                 type=f"https://v2t2.example.com/errors/{status_code}",
-                title=HTTP_TITLE_MAP.get(status_code, "Error"),
+                title=http_title_map.get(status_code, "Error"),
                 status=status_code,
                 detail=str(exc.detail) if exc.detail else "An error occurred",
                 instance=str(request.url),

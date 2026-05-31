@@ -5,7 +5,10 @@ Plan 02 only supports plain text; Plan 04 adds JSON with segments.
 """
 
 
-def format_text(segments: list) -> str:
+from typing import Any
+
+
+def format_text(segments: list[Any]) -> str:
     """Join segment text into a single plain-text string.
 
     Each segment is expected to have a .text attribute.
