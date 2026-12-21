@@ -14,7 +14,7 @@ v2t2 is an async transcription server that accepts audio and video files, transc
 
 ## Requirements
 
-- **Python 3.12+**
+- **Python 3.12–3.14** (capped at `<3.15` for `ctranslate2` wheel compatibility)
 - **[uv](https://docs.astral.sh/uv/)** — package manager
 - **[ffmpeg](https://ffmpeg.org/)** — audio extraction from video files
 - **2–4 GB RAM** for the `large-v3` model (CPU/INT8); less for smaller models

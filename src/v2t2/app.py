@@ -18,6 +18,7 @@ from fastapi.responses import JSONResponse
 from faster_whisper import WhisperModel  # type: ignore[import-untyped]
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
+from v2t2 import __version__
 from v2t2.api.router import api_router
 from v2t2.config import Settings
 from v2t2.core.job_manager import JobManager
@@ -87,7 +88,7 @@ def create_app(settings: Settings) -> FastAPI:
         500: "Internal Server Error",
     }
 
-    app = FastAPI(title="v2t2", version="0.1.0", lifespan=lifespan)
+    app = FastAPI(title="v2t2", version=__version__, lifespan=lifespan)
     app.include_router(api_router)
 
     # ── RFC 7807 Exception Handlers (D-18) ──────────────────────────
